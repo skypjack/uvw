@@ -65,7 +65,7 @@ if (UVW_BUILD_SHARED_LIB)
     add_library(uvw SHARED)
     add_library(uvw::uvw-shared ALIAS uvw)
     # If libuv is not fetched by ourselves, it's the caller's responsibility to make sure of the linkage.
-    if(UVW_FETCH_LIBUV OR libuv_FOUND)
+    if(TARGET uv::uv-shared)
         target_link_libraries(uvw PUBLIC uv::uv-shared)
     endif()
 else()
