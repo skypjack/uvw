@@ -3,3 +3,27 @@
 * Make all tests pass on all platforms
 * add iwyu and clean up everything
 * Allocator support
+
+Missing libuv API (diff of docs.libuv.org/en/v1.x against src/, libuv 1.53.0)
+------------------------------------
+
+No equivalent at all:
+
+* uv_random (needs uv_random_t), uv_os_get_group/uv_os_free_group (needs uv_group_t)
+* uv_os_get_passwd2, uv_get_free_memory
+* uv_thread_detach, uv_thread_setaffinity/uv_thread_getaffinity, uv_cpumask_size
+* uv_pipe, uv_socketpair
+* uv_udp_open_ex, uv_udp_set_source_membership, uv_udp_using_recvmmsg
+* uv_write_nwritten (write_event is empty)
+* uv_utf16_to_wtf8, uv_utf16_length_as_wtf8, uv_wtf8_to_utf16, uv_wtf8_length_as_utf16
+* uv_ip_name, uv_inet_ntop, uv_inet_pton
+* uv_strerror_r, uv_err_name_r
+* uv_print_all_handles, uv_print_active_handles
+* uv_version, uv_version_string, uv_library_shutdown, uv_loop_size
+* uv_handle_type_name, uv_req_get_type, uv_req_type_name
+
+Missing constants:
+
+* UV_LOOP_USE_IO_URING_SQPOLL, UV_TTY_MODE_RAW_VT, UV_UDP_REUSEPORT, UV_NONBLOCK_PIPE
+* UV_PRIORITY_* (no process priority support)
+* UV_FS_UTIME_NOW, UV_FS_UTIME_OMIT (we always pass a real timespec)
