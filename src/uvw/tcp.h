@@ -86,6 +86,16 @@ public:
     bool keep_alive(bool enable = false, time val = time{0});
 
     /**
+     * @brief Configures all TCP keep-alive socket options.
+     * @param enable True to enable keep-alive, false to disable it.
+     * @param idle Idle time before probes start, in seconds.
+     * @param interval Time between probes, in seconds.
+     * @param count Number of probes without a response before timeout.
+     * @return True in case of success, false otherwise.
+     */
+    bool keep_alive(bool enable, time idle, time interval, unsigned int count);
+
+    /**
      * @brief Enables/Disables simultaneous asynchronous accept requests.
      *
      * Enables/Disables simultaneous asynchronous accept requests that are

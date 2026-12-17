@@ -25,6 +25,10 @@ UVW_INLINE bool tcp_handle::keep_alive(bool enable, tcp_handle::time val) {
     return (0 == uv_tcp_keepalive(raw(), enable, val.count()));
 }
 
+UVW_INLINE bool tcp_handle::keep_alive(bool enable, tcp_handle::time idle, tcp_handle::time interval, unsigned int count) {
+    return (0 == uv_tcp_keepalive_ex(raw(), enable, idle.count(), interval.count(), count));
+}
+
 UVW_INLINE bool tcp_handle::simultaneous_accepts(bool enable) {
     return (0 == uv_tcp_simultaneous_accepts(raw(), enable));
 }
