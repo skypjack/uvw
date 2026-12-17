@@ -38,7 +38,7 @@ enum class uvw_tcp_flags : std::underlying_type_t<uv_tcp_flags> {
  * the socket.
  *
  * See the official
- * [documentation](http://docs.libuv.org/en/v1.x/tcp.html#c.uv_tcp_init_ex)
+ * [documentation](https://docs.libuv.org/en/v1.x/tcp.html#c.uv_tcp_init_ex)
  * for further details.
  */
 class tcp_handle final: public stream_handle<tcp_handle, uv_tcp_t> {
