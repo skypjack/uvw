@@ -19,6 +19,7 @@ namespace details {
 
 enum class uvw_tcp_flags : std::underlying_type_t<uv_tcp_flags> {
     IPV6ONLY = UV_TCP_IPV6ONLY,
+    REUSEPORT = UV_TCP_REUSEPORT,
     UVW_ENUM = 0
 };
 
@@ -110,6 +111,8 @@ public:
      *
      * * `tcp_handle::tcp_flags::IPV6ONLY`: it disables dual-stack support and
      * only IPv6 is used.
+     * * `tcp_handle::tcp_flags::REUSEPORT`: allows multiple processes to bind
+     * the same address and port where supported by the operating system.
      *
      * @param addr Initialized `sockaddr_in` or `sockaddr_in6` data structure.
      * @param opts Optional additional flags.
@@ -127,6 +130,8 @@ public:
      *
      * * `tcp_handle::tcp_flags::IPV6ONLY`: it disables dual-stack support and
      * only IPv6 is used.
+     * * `tcp_handle::tcp_flags::REUSEPORT`: allows multiple processes to bind
+     * the same address and port where supported by the operating system.
      *
      * @param ip The address to which to bind.
      * @param port The port to which to bind.
@@ -145,6 +150,8 @@ public:
      *
      * * `tcp_handle::tcp_flags::IPV6ONLY`: it disables dual-stack support and
      * only IPv6 is used.
+     * * `tcp_handle::tcp_flags::REUSEPORT`: allows multiple processes to bind
+     * the same address and port where supported by the operating system.
      *
      * @param addr A valid instance of socket_address.
      * @param opts Optional additional flags.
