@@ -47,6 +47,23 @@
       }
     },
     {
+      "name": "flags-windows",
+      "hidden": true,
+      "description": "Compiler flags for MSVC. No warning level and no /WX: CMake builds the fetched libuv and googletest with these flags too and libuv alone emits ~170 warnings at /W4.",
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "/permissive- /EHsc"
+      }
+    },
+    {
+      "name": "ci-windows",
+      "generator": "Ninja",
+      "hidden": true,
+      "inherits": ["flags-windows"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
       "name": "ci-build",
       "binaryDir": "${sourceDir}/build",
       "hidden": true
@@ -54,6 +71,11 @@
     {
       "name": "ci-ubuntu",
       "inherits": ["ci-build", "ci-linux", "dev-mode"]
+    },
+    {
+      "name": "ci-windows-11",
+      "description": "Usable preset for Windows 11 with MSVC. Run it from a Developer PowerShell or a Visual Studio kit in VS Code, so that cl.exe is on PATH.",
+      "inherits": ["ci-build", "ci-windows", "dev-mode"]
     }
   ]
 }
