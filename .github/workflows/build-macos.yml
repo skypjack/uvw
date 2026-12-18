@@ -17,5 +17,5 @@ jobs:
     - name: Compile tests
       working-directory: build
       run: |
-        cmake ${{ matrix.mode }} -DUVW_BUILD_TESTING=ON -Dlibuv_buildtests=OFF ..
+        cmake -DUVW_BUILD_TESTING=ON -Dlibuv_buildtests=OFF ${{ matrix.mode }} ..
         make -j4

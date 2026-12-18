@@ -10,7 +10,12 @@ jobs:
 
     strategy:
       matrix:
-        generator: [Visual Studio 17 2022]
+        toolset: [default, v143, clang-cl]
+        include:
+          - toolset: v143
+            toolset_option: -T"v143"
+          - toolset: clang-cl
+            toolset_option: -T"ClangCl" 
         mode: [-DUVW_BUILD_SHARED_LIB=ON, -DUVW_BUILD_LIBS=ON, -DUVW_BUILD_LIBS=OFF]
 
     steps:
@@ -18,5 +23,5 @@ jobs:
     - name: Compile tests
       working-directory: build
       run: |
-        cmake -DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=TRUE ${{ matrix.mode }} -DUVW_BUILD_TESTING=ON -Dlibuv_buildtests=OFF -DCMAKE_CXX_FLAGS=/W1 -G"${{ matrix.generator }}" ..
+        cmake -DCMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=TRUE -DUVW_BUILD_TESTING=ON -Dlibuv_buildtests=OFF -DCMAKE_CXX_FLAGS=/W1  ${{ matrix.mode }} ${{ matrix.toolset_option }} ..
         cmake --build . -j 4
