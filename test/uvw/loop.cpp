@@ -1,3 +1,4 @@
+#include <type_traits>
 #include <gtest/gtest.h>
 #include <uvw.hpp>
 
@@ -142,4 +143,31 @@ TEST(Loop, Raw) {
     ASSERT_EQ(raw, craw);
 
     ASSERT_EQ(0, loop->close());
+}
+
+TEST(Loop, IsNeitherCopyableNorMovable) {
+    static_assert(!std::is_copy_constructible<uvw::loop>::value, "uvw::loop owns its uv_loop_t: no copy ctor");
+    static_assert(!std::is_move_constructible<uvw::loop>::value, "uvw::loop owns its uv_loop_t: no move ctor");
+    static_assert(!std::is_copy_assignable<uvw::loop>::value, "uvw::loop owns its uv_loop_t: no copy assignment");
+    static_assert(!std::is_move_assignable<uvw::loop>::value, "uvw::loop owns its uv_loop_t: no move assignment");
+
+    SUCCEED();
+}
+
+TEST(Loop, DestructorClosesOwnedLoop) {
+    {
+        auto loop = uvw::loop::create();
+        auto handle = loop->resource<uvw::prepare_handle>();
+
+        ASSERT_EQ(0, handle->start());
+        ASSERT_TRUE(loop->alive());
+        ASSERT_NO_THROW(handle->close());
+
+        loop->run(uvw::loop::run_mode::NOWAIT); // flush the close event
+
+        ASSERT_FALSE(loop->alive());
+    } // last owners gone: ~loop() must close the loop it owns, no close() call here
+
+    ASSERT_TRUE(static_cast<bool>(uvw::loop::create()));
+    ASSERT_TRUE(static_cast<bool>(uvw::loop::get_default()));
 }

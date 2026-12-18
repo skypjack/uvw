@@ -96,6 +96,73 @@ TEST(Timer, Again) {
     ASSERT_NE(0, handle->start(uvw::timer_handle::time{0}, uvw::timer_handle::time{1}));
 }
 
+TEST(Timer, InitReturnsZero) {
+    auto loop = uvw::loop::get_default();
+    auto handle = loop->uninitialized_resource<uvw::timer_handle>();
+
+    ASSERT_EQ(0, handle->init());
+
+    bool checkTimerEvent = false;
+
+    handle->on<uvw::error_event>([](auto &&...) { FAIL(); });
+    handle->on<uvw::timer_event>([&checkTimerEvent](const auto &, auto &) { checkTimerEvent = true; });
+
+    ASSERT_EQ(0, handle->start(uvw::timer_handle::time{1}, uvw::timer_handle::time{0}));
+
+    loop->run();
+
+    ASSERT_TRUE(checkTimerEvent);
+
+    handle->close();
+
+    // this forces an internal call to the close callback
+    // (possible leak detected by valgrind otherwise)
+    loop->run();
+}
+
+TEST(Timer, DueInCountsDownToZero) {
+    auto loop = uvw::loop::get_default();
+    auto handle = loop->resource<uvw::timer_handle>();
+    auto guard = loop->resource<uvw::timer_handle>();
+
+    handle->on<uvw::error_event>([](auto &&...) { FAIL(); });
+    guard->on<uvw::error_event>([](auto &&...) { FAIL(); });
+
+    bool checkTimerExpired = false;
+
+    guard->on<uvw::timer_event>([&](const auto &, uvw::timer_handle &hndl) {
+        // the guard fires before the handle expires: due_in() is still positive
+        ASSERT_GT(handle->due_in(), uvw::timer_handle::time{0});
+        hndl.close();
+        loop->stop();
+    });
+
+    handle->on<uvw::timer_event>([&](const auto &, uvw::timer_handle &hndl) {
+        checkTimerExpired = true;
+
+        // a non-repeating timer is stopped before its callback: it expired
+        ASSERT_EQ(uvw::timer_handle::time{0}, hndl.due_in());
+
+        hndl.close();
+    });
+
+    ASSERT_EQ(0, handle->start(uvw::timer_handle::time{100}, uvw::timer_handle::time{0}));
+    ASSERT_EQ(0, guard->start(uvw::timer_handle::time{0}, uvw::timer_handle::time{0}));
+
+    loop->run();
+
+    // the loop stopped on the guard: the handle is still waiting
+    ASSERT_FALSE(checkTimerExpired);
+
+    loop->run();
+
+    ASSERT_TRUE(checkTimerExpired);
+
+    // this forces an internal call to the close callbacks
+    // (possible leak detected by valgrind otherwise)
+    loop->run();
+}
+
 TEST(Timer, Repeat) {
     auto loop = uvw::loop::get_default();
     auto handle = loop->resource<uvw::timer_handle>();

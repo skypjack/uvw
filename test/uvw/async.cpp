@@ -25,6 +25,30 @@ TEST(Async, Send) {
     ASSERT_TRUE(checkAsyncEvent);
 }
 
+TEST(Async, InitReturnsZeroAndStartsImmediately) {
+    auto loop = uvw::loop::get_default();
+    auto handle = loop->uninitialized_resource<uvw::async_handle>();
+
+    bool checkAsyncEvent = false;
+
+    handle->on<uvw::error_event>([](auto &&...) { FAIL(); });
+
+    handle->on<uvw::async_event>([&checkAsyncEvent](const auto &, auto &hndl) {
+        checkAsyncEvent = true;
+        hndl.close();
+    });
+
+    ASSERT_EQ(0, handle->init());
+    ASSERT_TRUE(handle->active());
+    ASSERT_FALSE(handle->closing());
+
+    ASSERT_EQ(0, handle->send());
+
+    loop->run();
+
+    ASSERT_TRUE(checkAsyncEvent);
+}
+
 TEST(Async, Fake) {
     auto loop = uvw::loop::get_default();
     auto handle = loop->resource<uvw::async_handle>();
