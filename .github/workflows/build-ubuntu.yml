@@ -9,18 +9,18 @@ jobs:
     strategy:
       matrix:
         compiler:
-          - { pkg: g++, exe: 'g++', version: 12 }
           - { pkg: g++, exe: 'g++', version: 13 }
           - { pkg: g++, exe: 'g++', version: 14 }
-          - { pkg: clang, exe: 'clang++', version: 16 }
-          - { pkg: clang, exe: 'clang++', version: 17 }
-          - { pkg: clang, exe: 'clang++', version: 18 }
+          - { pkg: g++, exe: 'g++', version: 15 }
+          - { pkg: clang, exe: 'clang++', version: 20 }
+          - { pkg: clang, exe: 'clang++', version: 21 }
+          - { pkg: clang, exe: 'clang++', version: 22 }
         mode: [-DUVW_BUILD_SHARED_LIB=ON, -DUVW_BUILD_LIBS=ON, -DUVW_BUILD_LIBS=OFF]
 
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
     - name: Install ${{ matrix.compiler.exe }}
       run: |
         sudo apt-get update --fix-missing
@@ -30,9 +30,9 @@ jobs:
         CXX: ${{ matrix.compiler.exe }}-${{ matrix.compiler.version }}
       run: |
         cmake ${{ matrix.mode }} --preset ci-ubuntu
-        cmake --build build/ --parallel 2
+        cmake --build build/ --parallel 4
     - name: Run tests
       working-directory: build
       env:
         CTEST_OUTPUT_ON_FAILURE: 1
-      run: ctest --timeout 5 -C Debug -j2
+      run: ctest --timeout 5 -C Debug -j4

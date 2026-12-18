@@ -9,11 +9,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v6
     - name: Compile tests
       working-directory: build
       env:
-        CXXFLAGS: "-O0 --coverage -fno-inline -fno-inline-small-functions -fno-default-inline"
+        CXXFLAGS: "--coverage -fno-elide-constructors -fno-inline -fno-default-inline"
         CXX: g++
       run: |
         cmake -DUVW_BUILD_TESTING=ON -Dlibuv_buildtests=OFF ..
@@ -23,11 +23,19 @@ jobs:
       env:
         CTEST_OUTPUT_ON_FAILURE: 1
       run: ctest --timeout 5 -C Debug -j4
-    - name: Upload coverage to Codecov
+    - name: Collect data
       working-directory: build
-      env:
-        CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       run: |
-        wget https://codecov.io/bash -O codecov
-        chmod +x codecov
-        ./codecov -t $CODECOV_TOKEN -B $GITHUB_REF -s .
+        sudo apt update
+        sudo apt install -y lcov
+        IGNORE="gcov,gcov,mismatch,mismatch,inconsistent,inconsistent,negative,negative"
+        lcov -c -d . -o coverage.info --rc geninfo_unexecuted_blocks=1 --ignore-errors "$IGNORE"
+        lcov -r coverage.info '/usr/*' '*/build/*' -o coverage.info --ignore-errors "$IGNORE,unused,unused"
+        lcov -l coverage.info --ignore-errors "$IGNORE"
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v5
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
+        files: build/coverage.info
+        name: uvw
+        fail_ci_if_error: true
