@@ -53,3 +53,13 @@ TEST(FsEvent, Functionalities) {
 
     ASSERT_TRUE(checkFsEventEvent);
 }
+
+TEST(FsEvent, InitReturnsZero) {
+    auto loop = uvw::loop::get_default();
+    auto handle = loop->uninitialized_resource<uvw::fs_event_handle>();
+
+    ASSERT_EQ(0, handle->init());
+
+    handle->close();
+    loop->run();
+}
