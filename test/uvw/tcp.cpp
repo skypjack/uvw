@@ -189,6 +189,89 @@ TEST(TCP, Shutdown) {
     loop->run();
 }
 
+TEST(TCP, InitReturnsZero) {
+    auto loop = uvw::loop::get_default();
+    auto handle = loop->uninitialized_resource<uvw::tcp_handle>();
+
+    ASSERT_EQ(0, handle->init());
+
+    handle->close();
+    loop->run();
+}
+
+TEST(TCP, CloseResetClosesWithRst) {
+    const std::string address = std::string{"127.0.0.1"};
+    const unsigned int port = 4242;
+
+    auto loop = uvw::loop::get_default();
+    auto server = loop->resource<uvw::tcp_handle>();
+    auto client = loop->resource<uvw::tcp_handle>();
+
+    bool reset = false;
+
+    server->on<uvw::error_event>([](const auto &, auto &) { FAIL(); });
+
+    // close_reset() sends a RST: the peer sees an error, never an orderly EOF.
+    client->on<uvw::end_event>([](const auto &, uvw::tcp_handle &handle) {
+        ADD_FAILURE() << "close_reset() produced an orderly end event";
+        handle.close();
+    });
+
+    client->on<uvw::error_event>([&reset](const uvw::error_event &event, uvw::tcp_handle &handle) {
+        reset = true;
+
+        const auto code = event.code();
+
+        ASSERT_TRUE(code == UV_ECONNRESET || code == UV_ECONNABORTED) << "unexpected error: " << event.what();
+
+        handle.close();
+    });
+
+    server->on<uvw::listen_event>([](const uvw::listen_event &, uvw::tcp_handle &handle) {
+        const std::shared_ptr<uvw::tcp_handle> socket = handle.parent().resource<uvw::tcp_handle>();
+
+        socket->on<uvw::error_event>([](const auto &, auto &) { FAIL(); });
+
+        ASSERT_EQ(0, handle.accept(*socket));
+        ASSERT_EQ(0, socket->read());
+        ASSERT_EQ(0, socket->close_reset());
+
+        handle.close();
+    });
+
+    client->on<uvw::connect_event>([](const uvw::connect_event &, uvw::tcp_handle &handle) {
+        ASSERT_EQ(0, handle.read());
+    });
+
+    ASSERT_EQ(0, (server->bind(address, port)));
+    ASSERT_EQ(0, server->listen());
+    ASSERT_EQ(0, (client->connect(address, port)));
+
+    loop->run();
+
+    ASSERT_TRUE(reset);
+    ASSERT_FALSE(server->active());
+    ASSERT_FALSE(client->active());
+}
+
+TEST(TCP, CtorFlagsAreForwardedToInitEx) {
+    const unsigned int domain = static_cast<unsigned int>(AF_INET);
+    auto loop = uvw::loop::get_default();
+
+    // The lower 8 bits are the address family: a valid one initializes fine.
+    auto handle = loop->uninitialized_resource<uvw::tcp_handle>(domain);
+
+    ASSERT_EQ(0, handle->init());
+
+    handle->close();
+    loop->run();
+
+    // Anything above the family byte reaches uv_tcp_init_ex() untouched and fails.
+    auto invalid = loop->uninitialized_resource<uvw::tcp_handle>(domain | 0x100);
+
+    ASSERT_NE(0, invalid->init());
+}
+
 TEST(TCP, WriteError) {
     auto loop = uvw::loop::get_default();
     auto handle = loop->resource<uvw::tcp_handle>();
