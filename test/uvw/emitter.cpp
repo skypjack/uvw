@@ -1,3 +1,4 @@
+#include <cerrno>
 #include <type_traits>
 #include <gtest/gtest.h>
 #include <uvw/emitter.h>
@@ -22,6 +23,7 @@ TEST(ErrorEvent, Functionalities) {
 
     ASSERT_FALSE(static_cast<bool>(uvw::error_event{0}));
     ASSERT_TRUE(static_cast<bool>(uvw::error_event{ecode}));
+    ASSERT_TRUE(static_cast<bool>(uvw::error_event{uvw::error_event::translate(ENOENT)}));
 }
 
 TEST(Emitter, Functionalities) {
