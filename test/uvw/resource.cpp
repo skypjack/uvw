@@ -24,3 +24,19 @@ TEST(Resource, Functionalities) {
     resource->close();
     loop->run();
 }
+
+TEST(Resource, SelfReferenceOutlivesLocalPointer) {
+    auto loop = uvw::loop::get_default();
+    bool closed = false;
+
+    {
+        auto handle = loop->uninitialized_resource<uvw::async_handle>();
+        handle->on<uvw::close_event>([&closed](const uvw::close_event &, uvw::async_handle &) { closed = true; });
+        ASSERT_EQ(0, handle->init());
+        handle->close();
+    }
+
+    // The handle is alive here only because resource::leak_if() kept a self-reference.
+    loop->run();
+    ASSERT_TRUE(closed);
+}
