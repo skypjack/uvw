@@ -14,7 +14,9 @@ TEST(TCP, Functionalities) {
     auto handle = loop->resource<uvw::tcp_handle>();
 
     ASSERT_TRUE(handle->no_delay(true));
+    ASSERT_TRUE(handle->no_delay());
     ASSERT_TRUE(handle->keep_alive(true, uvw::tcp_handle::time{128}));
+    ASSERT_TRUE(handle->keep_alive(true, uvw::tcp_handle::time{1}, uvw::tcp_handle::time{1}, 3));
     ASSERT_TRUE(handle->simultaneous_accepts());
 
     handle->close();
@@ -270,6 +272,70 @@ TEST(TCP, CtorFlagsAreForwardedToInitEx) {
     auto invalid = loop->uninitialized_resource<uvw::tcp_handle>(domain | 0x100);
 
     ASSERT_NE(0, invalid->init());
+}
+
+TEST(TCP, SockAddrBindAndConnect) {
+    const std::string address = std::string{"127.0.0.1"};
+    const unsigned int port = 4242;
+
+    auto loop = uvw::loop::get_default();
+    auto server = loop->resource<uvw::tcp_handle>();
+    auto client = loop->resource<uvw::tcp_handle>();
+
+    server->on<uvw::error_event>([](const auto &, auto &) { FAIL(); });
+    client->on<uvw::error_event>([](const auto &, auto &) { FAIL(); });
+
+    server->on<uvw::listen_event>([](const uvw::listen_event &, uvw::tcp_handle &handle) {
+        const std::shared_ptr<uvw::tcp_handle> socket = handle.parent().resource<uvw::tcp_handle>();
+
+        socket->on<uvw::error_event>([](const auto &, auto &) { FAIL(); });
+        socket->on<uvw::close_event>([&handle](const uvw::close_event &, uvw::tcp_handle &) { handle.close(); });
+        socket->on<uvw::end_event>([](const uvw::end_event &, uvw::tcp_handle &sock) { sock.close(); });
+
+        ASSERT_EQ(0, handle.accept(*socket));
+        // Without reading, no end event is ever delivered and the loop would never run out of work.
+        ASSERT_EQ(0, socket->read());
+    });
+
+    client->on<uvw::connect_event>([&address, port](const uvw::connect_event &, uvw::tcp_handle &handle) {
+        const uvw::socket_address addr = handle.peer();
+
+        ASSERT_EQ(addr.ip, address);
+        ASSERT_EQ(addr.port, port);
+
+        handle.close();
+    });
+
+    // The flags argument reaches uv_tcp_bind(): ipv6-only is refused on an ipv4 address, on both
+    // Windows (ERROR_INVALID_PARAMETER) and POSIX (UV_EINVAL), and the handle stays bindable.
+    ASSERT_NE(0, (server->bind(uvw::details::ip_addr(address.data(), port), uvw::tcp_handle::tcp_flags::IPV6ONLY)));
+    ASSERT_EQ(0, (server->bind(uvw::details::ip_addr(address.data(), port), uvw::tcp_handle::tcp_flags::UVW_ENUM)));
+    ASSERT_EQ(0, server->listen());
+    ASSERT_EQ(0, (client->connect(uvw::details::ip_addr(address.data(), port))));
+
+    loop->run();
+}
+
+TEST(TCP, OpensAnExistingSocket) {
+    auto loop = uvw::loop::get_default();
+    auto handle = loop->uninitialized_resource<uvw::tcp_handle>();
+
+    handle->on<uvw::error_event>([](const auto &, auto &) { FAIL(); });
+    ASSERT_EQ(0, handle->init());
+
+    const auto socket = ::socket(AF_INET, SOCK_STREAM, 0);
+
+#ifndef _MSC_VER
+    ASSERT_NE(-1, socket);
+#else
+    ASSERT_NE(INVALID_SOCKET, socket);
+#endif
+
+    // libuv takes ownership of the socket: closing the handle closes the socket as well.
+    ASSERT_EQ(0, handle->open(uvw::os_socket_handle{socket}));
+
+    handle->close();
+    loop->run();
 }
 
 TEST(TCP, WriteError) {

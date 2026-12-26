@@ -57,6 +57,22 @@ TEST(Check, InitReturnsZero) {
     ASSERT_TRUE(checkCheckEvent);
 }
 
+TEST(Check, StopIsIdempotent) {
+    auto loop = uvw::loop::get_default();
+    auto handle = loop->resource<uvw::check_handle>();
+
+    handle->on<uvw::error_event>([](auto &&...) { FAIL(); });
+
+    ASSERT_EQ(0, handle->start());
+    ASSERT_EQ(0, handle->stop());
+    ASSERT_FALSE(handle->active());
+    ASSERT_EQ(0, handle->stop());
+
+    handle->close();
+
+    loop->run(uvw::loop::run_mode::NOWAIT);
+}
+
 TEST(Check, Fake) {
     auto loop = uvw::loop::get_default();
     auto handle = loop->resource<uvw::check_handle>();
